@@ -18,12 +18,32 @@ function quotas(season) {
 const parisDay = (offset) =>
   new Date(Date.now() + offset * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Compte de 0 à n (rythmé comme le remplissage de l'anneau)
+function useCountUp(n, delay = 500, duration = 1600) {
+  const [v, setV] = useState(reduced ? n : 0)
+  useEffect(() => {
+    if (reduced) return
+    let raf
+    const t0 = performance.now() + delay
+    const tick = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / duration))
+      setV(Math.round(n * (1 - (1 - k) ** 3)))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [n, delay, duration])
+  return v
+}
+
 const longDate = (iso) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 function Header({ season }) {
   return (
-    <header className="header">
+    <header className="header reveal">
       <div className="brand">
         <img src="/favicon.svg" alt="" width="40" height="41" />
         <span className="wordmark">elec<b>note</b></span>
@@ -33,10 +53,10 @@ function Header({ season }) {
   )
 }
 
-function DayTile({ title, date, color }) {
+function DayTile({ title, date, color, i }) {
   const cls = color ? color.toLowerCase() : 'unknown'
   return (
-    <article className={`tile ${cls}`}>
+    <article className={`tile reveal ${cls}`} style={{ '--i': i }}>
       <span className="tile-when">{title}</span>
       <span className="tile-date">{longDate(date)}</span>
       <strong className="tile-color">{color ? `Jour ${LABEL[color]}` : 'Pas encore publié'}</strong>
@@ -45,12 +65,13 @@ function DayTile({ title, date, color }) {
   )
 }
 
-function QuotaCard({ label, color, used, quota }) {
+function QuotaCard({ label, color, used, quota, i }) {
+  const left = useCountUp(quota - used)
   return (
-    <article className={`quota ${color.toLowerCase()}`} style={{ '--p': (used / quota) * 100 }}>
+    <article className={`quota reveal ${color.toLowerCase()}`} style={{ '--p': (used / quota) * 100, '--i': i }}>
       <div className="ring" role="img" aria-label={`${used} jours ${label.toLowerCase()} faits sur ${quota}`}>
         <div className="ring-inner">
-          <strong>{quota - used}</strong>
+          <strong>{left}</strong>
           <span>restants</span>
         </div>
       </div>
@@ -64,7 +85,7 @@ function QuotaCard({ label, color, used, quota }) {
 
 function SeasonCalendar({ season, byDate, today }) {
   return (
-    <section className="panel">
+    <section className="panel reveal" style={{ '--i': 6 }}>
       <h2>La saison jour par jour</h2>
       <div className="calendar">
         {MONTHS.map((name, i) => {
@@ -78,10 +99,12 @@ function SeasonCalendar({ season, byDate, today }) {
                 {Array.from({ length: count }, (_, d) => {
                   const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d + 1).padStart(2, '0')}`
                   const c = byDate[iso]
+                  const d0 = (Date.UTC(year, month, d + 1) - Date.UTC(season, 8, 1)) / 864e5
                   return (
                     <span
                       key={iso}
                       className={`dot ${c ? c.toLowerCase() : ''} ${iso === today ? 'today' : ''}`}
+                      style={{ '--d': d0 }}
                       title={`${longDate(iso)}${c ? ` · ${LABEL[c]}` : ''}`}
                     />
                   )
@@ -141,19 +164,19 @@ function App() {
       <Header season={data.season} />
 
       <section className="tiles" aria-label="Couleur du jour">
-        <DayTile title="Aujourd'hui" date={today} color={byDate[today]} />
-        <DayTile title="Demain" date={tomorrow} color={byDate[tomorrow]} />
+        <DayTile title="Aujourd'hui" date={today} color={byDate[today]} i={1} />
+        <DayTile title="Demain" date={tomorrow} color={byDate[tomorrow]} i={2} />
       </section>
 
       <section className="quotas" aria-label="Quotas de la saison">
-        {COLORS.map(({ key, label }) => (
-          <QuotaCard key={key} label={label} color={key} used={used[key]} quota={quota[key]} />
+        {COLORS.map(({ key, label }, i) => (
+          <QuotaCard key={key} label={label} color={key} used={used[key]} quota={quota[key]} i={i + 3} />
         ))}
       </section>
 
       <SeasonCalendar season={data.season} byDate={byDate} today={today} />
 
-      <footer>Données <a href="https://data.rte-france.com">RTE</a> · offre Tempo EDF</footer>
+      <footer className="reveal" style={{ '--i': 7 }}>Données <a href="https://data.rte-france.com">RTE</a> · offre Tempo EDF</footer>
     </main>
   )
 }
