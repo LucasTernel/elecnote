@@ -7,6 +7,7 @@ const COLORS = [
   { key: 'RED', label: 'Rouge' },
 ]
 const LABEL = { BLUE: 'Bleu', WHITE: 'Blanc', RED: 'Rouge' }
+const MONTHS = ['Sept', 'Oct', 'Nov', 'Déc', 'Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août']
 
 // Quotas annuels Tempo : 22 rouges, 43 blancs, le reste en bleu (300 ou 301 selon l'année bissextile)
 function quotas(season) {
@@ -17,12 +18,86 @@ function quotas(season) {
 const parisDay = (offset) =>
   new Date(Date.now() + offset * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
 
-function DayChip({ title, color }) {
+const longDate = (iso) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+
+function Header({ season }) {
   return (
-    <div className={`chip ${color ? color.toLowerCase() : 'unknown'}`}>
-      <span>{title}</span>
-      <strong>{color ? LABEL[color] : 'Non publié'}</strong>
-    </div>
+    <header className="header">
+      <div className="brand">
+        <img src="/favicon.svg" alt="" width="40" height="41" />
+        <span className="wordmark">elec<b>note</b></span>
+      </div>
+      {season && <span className="season">Saison {season}–{season + 1}</span>}
+    </header>
+  )
+}
+
+function DayTile({ title, date, color }) {
+  const cls = color ? color.toLowerCase() : 'unknown'
+  return (
+    <article className={`tile ${cls}`}>
+      <span className="tile-when">{title}</span>
+      <span className="tile-date">{longDate(date)}</span>
+      <strong className="tile-color">{color ? `Jour ${LABEL[color]}` : 'Pas encore publié'}</strong>
+      {!color && <span className="tile-hint">RTE publie la couleur vers 10h40</span>}
+    </article>
+  )
+}
+
+function QuotaCard({ label, color, used, quota }) {
+  return (
+    <article className={`quota ${color.toLowerCase()}`} style={{ '--p': (used / quota) * 100 }}>
+      <div className="ring" role="img" aria-label={`${used} jours ${label.toLowerCase()} faits sur ${quota}`}>
+        <div className="ring-inner">
+          <strong>{quota - used}</strong>
+          <span>restants</span>
+        </div>
+      </div>
+      <div className="quota-text">
+        <h3>{label}</h3>
+        <p><b>{used}</b> / {quota} jours faits</p>
+      </div>
+    </article>
+  )
+}
+
+function SeasonCalendar({ season, byDate, today }) {
+  return (
+    <section className="panel">
+      <h2>La saison jour par jour</h2>
+      <div className="calendar">
+        {MONTHS.map((name, i) => {
+          const year = i < 4 ? season : season + 1
+          const month = (i + 8) % 12
+          const count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+          return (
+            <div className="month" key={name}>
+              <span className="month-name">{name}</span>
+              <div className="month-days">
+                {Array.from({ length: count }, (_, d) => {
+                  const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d + 1).padStart(2, '0')}`
+                  const c = byDate[iso]
+                  return (
+                    <span
+                      key={iso}
+                      className={`dot ${c ? c.toLowerCase() : ''} ${iso === today ? 'today' : ''}`}
+                      title={`${longDate(iso)}${c ? ` · ${LABEL[c]}` : ''}`}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="legend" aria-hidden="true">
+        <span><i className="dot blue" /> Bleu</span>
+        <span><i className="dot white" /> Blanc</span>
+        <span><i className="dot red" /> Rouge</span>
+        <span><i className="dot" /> À venir</span>
+      </div>
+    </section>
   )
 }
 
@@ -37,10 +112,24 @@ function App() {
       .catch((e) => setError(e.message))
   }, [])
 
-  if (error) return <main><p className="error" role="alert">Erreur : {error}</p></main>
-  if (!data) return <main><p aria-busy="true">Chargement…</p></main>
+  if (error)
+    return (
+      <main>
+        <Header />
+        <p className="panel error" role="alert">Impossible de récupérer les données Tempo : {error}</p>
+      </main>
+    )
+  if (!data)
+    return (
+      <main aria-busy="true">
+        <Header />
+        <div className="tiles"><div className="tile skeleton" /><div className="tile skeleton" /></div>
+        <div className="quotas"><div className="quota skeleton" /><div className="quota skeleton" /><div className="quota skeleton" /></div>
+      </main>
+    )
 
   const today = parisDay(0)
+  const tomorrow = parisDay(1)
   const byDate = Object.fromEntries(data.days.map((d) => [d.date, d.color]))
   // "Fait" = jours écoulés jusqu'à aujourd'hui inclus (demain est publié mais pas encore consommé)
   const used = { BLUE: 0, WHITE: 0, RED: 0 }
@@ -49,26 +138,22 @@ function App() {
 
   return (
     <main>
-      <h1><img src="/logo.svg" alt="ElecNote" width="120" height="124" /></h1>
-      <p className="sub">Jours Tempo · saison {data.season}–{data.season + 1}</p>
+      <Header season={data.season} />
 
-      <section className="days" aria-label="Couleur du jour">
-        <DayChip title="Aujourd'hui" color={byDate[today]} />
-        <DayChip title="Demain" color={byDate[parisDay(1)]} />
+      <section className="tiles" aria-label="Couleur du jour">
+        <DayTile title="Aujourd'hui" date={today} color={byDate[today]} />
+        <DayTile title="Demain" date={tomorrow} color={byDate[tomorrow]} />
       </section>
 
-      <section className="cards">
+      <section className="quotas" aria-label="Quotas de la saison">
         {COLORS.map(({ key, label }) => (
-          <article key={key} className={`card ${key.toLowerCase()}`}>
-            <h2>{label}</h2>
-            <p className="big">
-              {quota[key] - used[key]} <small>restants</small>
-            </p>
-            <progress max={quota[key]} value={used[key]} aria-label={`Jours ${label.toLowerCase()} utilisés`} />
-            <p>{used[key]} / {quota[key]} jours faits</p>
-          </article>
+          <QuotaCard key={key} label={label} color={key} used={used[key]} quota={quota[key]} />
         ))}
       </section>
+
+      <SeasonCalendar season={data.season} byDate={byDate} today={today} />
+
+      <footer>Données <a href="https://data.rte-france.com">RTE</a> · offre Tempo EDF</footer>
     </main>
   )
 }
