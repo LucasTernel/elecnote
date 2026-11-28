@@ -49,7 +49,7 @@ function App() {
 
   return (
     <main>
-      <h1>ElecNote</h1>
+      <h1><img src="/logo.svg" alt="ElecNote" width="120" height="124" /></h1>
       <p className="sub">Jours Tempo · saison {data.season}–{data.season + 1}</p>
 
       <section className="days" aria-label="Couleur du jour">
