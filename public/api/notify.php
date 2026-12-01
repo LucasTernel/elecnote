@@ -63,7 +63,7 @@ try {
 <div style="display:none;max-height:0;overflow:hidden">Demain : jour $label. Il reste {$left($color)} jours $label cette saison.</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6fa"><tr><td align="center" style="padding:24px 12px">
  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:24px;overflow:hidden">
-  <tr><td align="center" style="padding:28px 24px 8px"><a href="$site"><img src="$site/logo-mail.png" width="150" alt="ElecNote" style="display:block;border:0"></a></td></tr>
+  <tr><td align="center" style="padding:28px 24px 8px"><a href="$site"><img src="$site/elecnote-logo.png" width="150" alt="ElecNote" style="display:block;border:0"></a></td></tr>
   <tr><td style="padding:8px 24px 0">
    <table width="100%" cellpadding="0" cellspacing="0" style="background:{$theme['bg']};border:1px solid {$theme['border']};border-radius:20px"><tr><td align="center" style="padding:28px 16px">
     <div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:{$theme['sub']}">Demain</div>
