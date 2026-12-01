@@ -8,9 +8,8 @@ require __DIR__ . '/tempo-lib.php';
 date_default_timezone_set('Europe/Paris');
 try {
     [$cfg, $dir] = tempo_config();
-    $to = $cfg['mail_to'] ?? null; // ['a@x.fr', 'b@y.fr'] ou 'a@x.fr'
-    if (!$to) throw new Exception("'mail_to' manquant dans rte-config.php");
-    $to = implode(', ', (array)$to);
+    if (empty($cfg['mail_to']) || empty($cfg['resend_key'])) throw new Exception("'mail_to' ou 'resend_key' manquant dans rte-config.php");
+    $to = implode(', ', (array)$cfg['mail_to']); // ['a@x.fr', 'b@y.fr'] ou 'a@x.fr'
 
     $tomorrow = date('Y-m-d', strtotime('tomorrow'));
     $stateFile = "$dir/elecnote-notified.txt";
@@ -40,10 +39,23 @@ try {
           . "  Blanc : {$left('WHITE')} / {$quota['WHITE']}\n"
           . "  Rouge : {$left('RED')} / {$quota['RED']}\n\n"
           . "https://elecnote.lucasternel.com\n";
-    $from = $cfg['mail_from'] ?? 'noreply@' . ($_SERVER['HOSTNAME'] ?? 'localhost');
-    $ok = mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body,
-        "From: ElecNote <$from>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit");
-    if (!$ok) throw new Exception("Échec de l'envoi de l'e-mail");
+    // Resend : https://resend.com/docs/api-reference/emails/send-email
+    // Sans domaine vérifié, seul onboarding@resend.dev est accepté (et uniquement vers l'e-mail du compte Resend).
+    $ch = curl_init('https://api.resend.com/emails');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => ["Authorization: Bearer {$cfg['resend_key']}", 'Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode([
+            'from' => 'ElecNote <' . ($cfg['mail_from'] ?? 'onboarding@resend.dev') . '>',
+            'to' => (array)$cfg['mail_to'],
+            'subject' => $subject,
+            'text' => $body,
+        ]),
+    ]);
+    $res = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($code !== 200) throw new Exception("Resend : $code $res");
     file_put_contents($stateFile, $tomorrow);
     echo "E-mail envoyé ($label) à $to\n";
 } catch (Exception $e) {
