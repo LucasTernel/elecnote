@@ -77,7 +77,7 @@ domains/votre-domaine/
 
 ## ✉️ Alerte e-mail
 
-`public/api/notify.php` envoie un e-mail dès que RTE publie la couleur du lendemain (vers 10h40), avec les quotas restants. Un seul e-mail par jour. Renseignez `mail_to` et `mail_from` dans `rte-config.php`, puis créez une tâche cron (hPanel → Avancé → Tâches Cron) :
+`public/api/notify.php` envoie un e-mail dès que RTE publie la couleur du lendemain (vers 10h40), avec les quotas restants. Un seul e-mail par jour. L'envoi passe par [Resend](https://resend.com) (gratuit jusqu'à 100 e-mails/jour). Renseignez `resend_key`, `mail_to` et `mail_from` dans `rte-config.php`, puis créez une tâche cron (hPanel → Avancé → Tâches Cron) :
 
 ```
 */15 10-12 * * * php /home/<utilisateur>/domains/<domaine>/public_html/api/notify.php

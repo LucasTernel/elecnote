@@ -5,6 +5,7 @@ return [
     'id' => 'CLIENT_ID_RTE',
     'secret' => 'CLIENT_SECRET_RTE',
     // E-mail quotidien de la couleur du lendemain (api/notify.php, lancé par cron)
+    'resend_key' => 're_xxxxxxxx', // clé API Resend (resend.com/api-keys)
     'mail_to' => ['vous@exemple.fr'],
-    'mail_from' => 'elecnote@votre-domaine.fr', // adresse de votre domaine, pour ne pas finir en spam
+    'mail_from' => 'elecnote@votre-domaine.fr', // adresse d'un domaine vérifié sur Resend (sinon : onboarding@resend.dev, vers votre propre e-mail seulement)
 ];
