@@ -76,7 +76,7 @@ try {
    {$cell('BLUE', 'Bleu', '#2563eb')}{$cell('WHITE', 'Blanc', '#94a3b8')}{$cell('RED', 'Rouge', '#e11d48')}
   </tr></table></td></tr>
   <tr><td align="center" style="padding:28px 24px 8px"><a href="$site" style="display:inline-block;background:#1c80c1;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 28px;border-radius:999px">Voir le détail de la saison</a></td></tr>
-  <tr><td align="center" style="padding:24px 24px 28px;font-size:13px;color:#5d6b7e;border-top:1px solid #e3e8ef;margin-top:24px">Par <strong style="color:#1c80c1">Lucas</strong> <strong style="color:#fab311">TERNEL</strong></td></tr>
+  <tr><td align="center" style="padding:24px 24px 28px;font-size:13px;color:#5d6b7e;border-top:1px solid #e3e8ef;margin-top:24px"><img src="$site/icon-mail.png" width="28" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:8px"><span style="vertical-align:middle">Par <strong style="color:#1c80c1">Lucas</strong> <strong style="color:#fab311">TERNEL</strong></span></td></tr>
  </table>
 </td></tr></table>
 </body></html>
